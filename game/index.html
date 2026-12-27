@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — 机器人密封竞价竞技场</title>
+<style>
+:root{
+  --bg:#0a0f1e; --bg2:#0e1528; --panel:#121b33; --panel2:#16213d; --line:#243257;
+  --text:#e8edf9; --muted:#93a3c4; --faint:#64769c;
+  --a:#22d3ee; --a-dim:rgba(34,211,238,.14); --b:#fbbf24; --b-dim:rgba(251,191,36,.13);
+  --good:#34d399; --bad:#fb7185; --accent:#818cf8; --radius:14px;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#1b2a52 0%,transparent 60%),radial-gradient(900px 480px at -10% 0%,#12303c 0%,transparent 55%),var(--bg);color:var(--text);font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.55}
+a{color:var(--a)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(10,15,30,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1440px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#164e63,#312e81);border:1px solid var(--line);display:grid;place-items:center}
+.logo h1{font-size:21px;margin:0;letter-spacing:.4px}
+.logo h1 span{color:var(--a)}
+.logo small{display:block;color:var(--muted);font-size:11.5px;font-weight:400;letter-spacing:1.6px}
+nav.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 15px;border-radius:999px;font-size:14.5px;cursor:pointer;font-family:inherit}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button.on{background:var(--panel2);border-color:var(--line);color:var(--text);font-weight:600}
+main{max-width:1440px;margin:0 auto;padding:22px}
+.view{display:none}.view.on{display:block}
+.hero{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 18px}
+.hero h2{margin:0 0 6px;font-size:27px}
+.hero p{margin:0;color:var(--muted);max-width:820px}
+.rules-strip{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--muted)}
+.chip b{color:var(--text);font-family:var(--mono);font-weight:600}
+.grid{display:grid;gap:16px}
+.grid.arena{grid-template-columns:360px 1fr}
+.grid.two{grid-template-columns:1fr 1fr}
+@media(max-width:1020px){.grid.arena,.grid.two{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h3{margin:0 0 12px;font-size:16px}
+.card h3 .sub{color:var(--faint);font-weight:400;font-size:12.5px;margin-left:8px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+label.f:first-of-type{margin-top:0}
+select,input[type=text],input[type=number],textarea{width:100%;background:#0b1226;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font-size:14.5px;font-family:inherit}
+textarea{font-family:var(--mono);font-size:12.5px;min-height:110px;resize:vertical}
+select:focus,input:focus,textarea:focus{outline:2px solid rgba(129,140,248,.55);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.row .narrow{flex:0 0 auto}
+button.btn{background:linear-gradient(135deg,#2563eb,#4f46e5);border:1px solid #3b5bdb;color:#fff;padding:10px 18px;border-radius:10px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}
+button.btn:hover{filter:brightness(1.12)}
+button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit}
+button.ghost:hover{border-color:var(--accent)}
+button.ghost:disabled{opacity:.38;cursor:not-allowed}
+button.ghost.on{border-color:var(--a);color:var(--a)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;margin-bottom:14px}
+.botcard{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:#0d1530;position:relative;overflow:hidden}
+.botcard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px}
+.botcard.sideA::before{background:var(--a)} .botcard.sideB::before{background:var(--b)}
+.botcard.winner{box-shadow:0 0 0 1px var(--good) inset}
+.bot-head{display:flex;gap:11px;align-items:center}
+.avatar{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--line)}
+.bot-head .nm{font-weight:700;font-size:16.5px;line-height:1.25}
+.bot-head .tg{color:var(--muted);font-size:12px}
+.role-tag{margin-left:auto;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.sideA .role-tag{color:var(--a);border-color:rgba(34,211,238,.4)} .sideB .role-tag{color:var(--b);border-color:rgba(251,191,36,.4)}
+.bigscore{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px}
+.bigscore .n{font-size:40px;font-weight:800;font-family:var(--mono);line-height:1}
+.bigscore .u{color:var(--muted);font-size:12.5px}
+.meter{height:9px;background:#0a1122;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.meter i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
+.sideA .meter i{background:linear-gradient(90deg,#0e7490,var(--a))} .sideB .meter i{background:linear-gradient(90deg,#b45309,var(--b))}
+.kv{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:2.5px 0}
+.kv b{color:var(--text);font-family:var(--mono);font-weight:600}
+.vs-mid{display:grid;place-items:center;text-align:center;color:var(--faint)}
+.vs-mid .vs-txt{font-size:20px;font-weight:800;color:var(--muted);letter-spacing:1px}
+.bidbox{margin-top:11px;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;background:rgba(10,17,34,.55)}
+.bidbox .lab{font-size:12px;color:var(--muted)}
+.bidbox .val{font-family:var(--mono);font-size:21px;font-weight:700}
+.bidbox.win{border-style:solid;border-color:var(--good)} .bidbox.win .val{color:var(--good)}
+.bidbox.lose{opacity:.62}
+.order-now{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:#0d1530;border-radius:var(--radius);padding:13px 16px;margin-bottom:14px}
+.order-now .pos{font-family:var(--mono);color:var(--muted);font-size:13px}
+.order-now .fact{text-align:center;min-width:78px}
+.order-now .fact .v{font-size:23px;font-weight:800;font-family:var(--mono);line-height:1.15}
+.order-now .fact .k{font-size:11.5px;color:var(--muted)}
+.order-now .verdict{margin-left:auto;font-weight:700;font-size:15.5px;text-align:right}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 4px}
+.controls .spacer{flex:1}
+.progress{height:6px;background:#0a1122;border-radius:99px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--accent));transition:width .3s}
+.track{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.track .cell{width:34px;height:40px;border:1px solid var(--line);border-radius:8px;background:#0b1226;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;color:var(--faint);cursor:pointer;padding:0}
+.track .cell .sz{font-size:13px;color:var(--muted);font-weight:700}
+.track .cell.doneA{border-color:rgba(34,211,238,.55);background:var(--a-dim)} .track .cell.doneA .sz{color:var(--a)}
+.track .cell.doneB{border-color:rgba(251,191,36,.55);background:var(--b-dim)} .track .cell.doneB .sz{color:var(--b)}
+.track .cell.doneN{opacity:.55}
+.track .cell.cur{outline:2px solid var(--accent);outline-offset:1px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--faint);font-weight:600;font-size:12px;letter-spacing:.4px;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid rgba(36,50,87,.55);font-family:var(--mono);white-space:nowrap}
+td.l,th.l{font-family:inherit}
+tr.cur td{background:rgba(129,140,248,.13)}
+tr.clickable{cursor:pointer} tr.clickable:hover td{background:rgba(129,140,248,.08)}
+.scroll{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:11px}
+.scroll table th{position:sticky;top:0;background:var(--panel2);z-index:1}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);font-family:inherit}
+.pill.A{color:var(--a);border-color:rgba(34,211,238,.45);background:var(--a-dim)}
+.pill.B{color:var(--b);border-color:rgba(251,191,36,.45);background:var(--b-dim)}
+.pill.N{color:var(--muted)}
+.pill.good{color:var(--good);border-color:rgba(52,211,153,.45)}
+.pill.bad{color:var(--bad);border-color:rgba(251,113,133,.45)}
+.mono{font-family:var(--mono)} .muted{color:var(--muted)} .small{font-size:12.5px}
+.hashline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:#0b1226;border-radius:11px;padding:11px 14px;margin-bottom:14px}
+.hashline .k{color:var(--faint);font-size:12px}
+.hashline .v{font-family:var(--mono);font-weight:700}
+.explain{border-left:3px solid var(--accent);background:rgba(129,140,248,.09);border-radius:0 11px 11px 0;padding:13px 16px;font-size:14.5px}
+.explain b{color:#c7d2fe}
+pre.code{background:#080d1c;border:1px solid var(--line);border-radius:11px;padding:15px 17px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:#c9d6f2}
+pre.code .cm{color:#5b6d94} pre.code .kw{color:#a5b4fc} pre.code .st{color:#6ee7b7} pre.code .num{color:#fcd34d}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--line);background:#0d1530;border-radius:12px;padding:13px 15px}
+.stat .v{font-size:26px;font-weight:800;font-family:var(--mono);line-height:1.15}
+.stat .k{color:var(--muted);font-size:12.5px}
+.delta-up{color:var(--good)} .delta-down{color:var(--bad)}
+footer{max-width:1440px;margin:0 auto;padding:8px 22px 34px;color:var(--faint);font-size:12.5px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.notice{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08);border-radius:11px;padding:11px 14px;font-size:13.5px;margin-top:12px}
+.okbox{border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08);border-radius:11px;padding:11px 14px;font-size:13.5px;margin-top:12px}
+@media(max-width:640px){.vs{grid-template-columns:1fr}.vs-mid{display:none}.bigscore .n{font-size:32px}main{padding:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="logo">
+    <div class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="8" width="16" height="11" rx="3" stroke="#22d3ee" stroke-width="1.8"/><circle cx="9" cy="13.5" r="1.6" fill="#22d3ee"/><circle cx="15" cy="13.5" r="1.6" fill="#fbbf24"/><path d="M12 8V4.5M12 4.5h3" stroke="#93a3c4" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <h1>Bot<span>Arena</span><small>SEALED-BID ROBOT LEAGUE</small></h1>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="主导航">
+    <button data-view="arena" class="on">竞技场 Arena</button>
+    <button data-view="replay">回放 Replay</button>
+    <button data-view="leaderboard">排行榜 Leaderboard</button>
+    <button data-view="versions">版本对比 Versions</button>
+    <button data-view="developer">开发者 Developer</button>
+  </nav>
+</div></header>
+
+<main>
+<!-- ============ ARENA ============ -->
+<section class="view on" id="view-arena">
+  <div class="hero"><div>
+    <h2>密封竞价，低价者得单</h2>
+    <p>两名机器人对同一串 30 个配送订单密封出价：出价须高于成本、不超过价格上限且容量足够，最低有效出价胜出。同一订单序列交换座位再打一回合，两回合总分高者胜。同种子、同机器人，结果永远一致。</p>
+  </div><div class="rules-strip">
+    <span class="chip">订单 <b>30</b></span><span class="chip">每单容量 <b>1–5</b></span><span class="chip">价格上限 <b>8–28¢</b></span>
+    <span class="chip">初始容量 <b>24</b></span><span class="chip">成本 <b>3¢/容量</b></span><span class="chip">回合 <b>×2 换座</b></span>
+  </div></div>
+
+  <div class="grid arena">
+    <div class="card">
+      <h3>对局设置</h3>
+      <label class="f" for="arenaA">机器人 A（回合 1 座位 0，平局优先）</label>
+      <select id="arenaA"></select>
+      <div class="small muted" id="arenaADesc" style="margin-top:5px"></div>
+      <label class="f" for="arenaB">机器人 B（回合 2 座位 0，平局优先）</label>
+      <select id="arenaB"></select>
+      <div class="small muted" id="arenaBDesc" style="margin-top:5px"></div>
+      <label class="f" for="arenaSeed">对局种子 Seed</label>
+      <div class="row"><input type="text" id="arenaSeed" value="arena-001" spellcheck="false">
+      <button class="ghost narrow" id="arenaSeedNext" title="换一个确定性种子">下一个种子</button></div>
+      <div style="height:14px"></div>
+      <button class="btn" id="arenaStart" style="width:100%">开始对局</button>
+      <div class="notice small">完全离线运行：本页不发出任何网络请求。订单序列只由种子决定，出价只由机器人策略与可见状态决定。</div>
+      <h3 style="margin-top:20px">内置机器人<span class="sub">6 个确定性策略</span></h3>
+      <div id="botRoster"></div>
+    </div>
+
+    <div>
+      <div class="hashline" id="arenaMeta"></div>
+      <div class="vs" id="arenaVs"></div>
+      <div class="order-now" id="arenaOrder"></div>
+      <div class="card">
+        <div class="controls" style="margin-top:0">
+          <button class="ghost" id="btnReset">⏮ 重置</button>
+          <button class="ghost" id="btnPrev">◀ 上一单</button>
+          <button class="btn" id="btnPlay" style="padding:9px 22px">▶ 播放</button>
+          <button class="ghost" id="btnNext">下一单 ▶</button>
+          <button class="ghost" id="btnEnd">跳到结尾 ⏭</button>
+          <span class="spacer"></span>
+          <label class="small muted" for="speed">速度</label>
+          <select id="speed" class="narrow" style="width:auto"><option value="1400">慢</option><option value="800" selected>中</option><option value="350">快</option></select>
+          <span class="mono small muted" id="stepLabel"></span>
+        </div>
+        <div class="progress"><i id="arenaProgress" style="width:0%"></i></div>
+        <div class="small muted" style="margin-top:14px">订单轨道（回合 1 / 回合 2 同一序列，点击任意一单跳转）</div>
+        <div id="arenaTrack"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>逐单日志<span class="sub">双方出价 · 胜者 · 剩余容量 · 实时总分</span></h3>
+        <div class="scroll"><table id="arenaLog"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REPLAY ============ -->
+<section class="view" id="view-replay">
+  <div class="hero"><div>
+    <h2>对局回放</h2>
+    <p>输入种子与双方机器人即可重建整场对局——日志由种子与策略完全决定。逐步回放每一单，并解释胜负原因；日志短哈希可用来核对两份日志是否完全相同。</p>
+  </div></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row">
+      <div><label class="f" for="replaySeed">种子 Seed</label><input type="text" id="replaySeed" value="arena-001" spellcheck="false"></div>
+      <div><label class="f" for="replayA">机器人 A</label><select id="replayA"></select></div>
+      <div><label class="f" for="replayB">机器人 B</label><select id="replayB"></select></div>
+      <div class="narrow"><label class="f">&nbsp;</label><button class="btn" id="replayOpen">打开回放</button></div>
+    </div>
+    <div class="small muted" style="margin-top:10px">预置已完成对局：
+      <button class="ghost" data-preset="arena-001|adaptive|margin" style="padding:3px 11px;font-size:12.5px">arena-001 · 自适应 vs 保利润</button>
+      <button class="ghost" data-preset="final-07|volume|sniper" style="padding:3px 11px;font-size:12.5px">final-07 · 低价走量 vs 狙击手</button>
+      <button class="ghost" data-preset="seed-42|random|balanced" style="padding:3px 11px;font-size:12.5px">seed-42 · 种子随机 vs 均衡</button>
+    </div>
+  </div>
+  <div class="hashline" id="replayMeta"></div>
+  <div class="vs" id="replayVs"></div>
+  <div class="order-now" id="replayOrder"></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="controls" style="margin-top:0">
+      <button class="ghost" id="rBtnReset">⏮ 重置</button>
+      <button class="ghost" id="rBtnPrev">◀ 上一单</button>
+      <button class="btn" id="rBtnPlay" style="padding:9px 22px">▶ 播放</button>
+      <button class="ghost" id="rBtnNext">下一单 ▶</button>
+      <button class="ghost" id="rBtnEnd">跳到结尾 ⏭</button>
+      <span class="spacer"></span><span class="mono small muted" id="rStepLabel"></span>
+    </div>
+    <div class="progress"><i id="replayProgress" style="width:0%"></i></div>
+    <h3 style="margin-top:18px">本单为什么这样判？</h3>
+    <div class="explain" id="replayExplain"></div>
+  </div>
+  <div class="card">
+    <h3>完整日志<span class="sub">点击任意一行跳到该单</span></h3>
+    <div class="scroll"><table id="replayLog"></table></div>
+  </div>
+</section>
+
+<!-- ============ LEADERBOARD ============ -->
+<section class="view" id="view-leaderboard">
+  <div class="hero"><div>
+    <h2>联赛排行榜</h2>
+    <p>全部内置机器人两两循环赛：每对在多个种子上对打，每场含交换座位的两个回合。联赛分胜 3 / 平 1 / 负 0，并列时依次比较平均分差与平均得分。整张榜只由种子基数决定，可复现。</p>
+  </div></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row">
+      <div><label class="f" for="lbSeedBase">种子基数 Seed base</label><input type="text" id="lbSeedBase" value="league" spellcheck="false"></div>
+      <div><label class="f" for="lbPerPair">每对场数（种子数）</label>
+        <select id="lbPerPair"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option></select></div>
+      <div class="narrow"><label class="f">&nbsp;</label><button class="btn" id="lbRun">运行联赛</button></div>
+    </div>
+    <div class="small muted" id="lbMeta" style="margin-top:10px"></div>
+  </div>
+  <div class="stat-grid" id="lbStats"></div>
+  <div class="grid two">
+    <div class="card"><h3>排名</h3><div class="scroll" style="max-height:none"><table id="lbTable"></table></div></div>
+    <div class="card"><h3>对阵矩阵<span class="sub">行 vs 列：胜-平-负</span></h3><div class="scroll" style="max-height:none"><table id="lbMatrix"></table></div>
+    <p class="small muted">矩阵每格为行机器人在该对阵全部场次中的胜-平-负。注意低价走量型往往早早耗尽 24 容量，后半程只能旁观——容量管理正是这个联赛的核心。</p></div>
+  </div>
+</section>
+
+<!-- ============ VERSIONS ============ -->
+<section class="view" id="view-versions">
+  <div class="hero"><div>
+    <h2>版本对比</h2>
+    <p>让版本 X 与版本 Y 面对同样的 3 个对手、同样的种子集合，量化策略改动带来的差异，并逐单列出结果被改变的订单——改动到底赢在哪、输在哪，一目了然。</p>
+  </div></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row">
+      <div><label class="f" for="verX">版本 X（旧）</label><select id="verX"></select></div>
+      <div><label class="f" for="verY">版本 Y（新）</label><select id="verY"></select></div>
+      <div><label class="f" for="verSeedBase">种子基数</label><input type="text" id="verSeedBase" value="versus" spellcheck="false"></div>
+      <div><label class="f" for="verSeeds">种子数</label>
+        <select id="verSeeds"><option value="6">6</option><option value="10" selected>10</option><option value="20">20</option></select></div>
+      <div class="narrow"><label class="f">&nbsp;</label><button class="btn" id="verRun">运行对比</button></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label class="f" for="opp1">对手 1</label><select id="opp1"></select></div>
+      <div><label class="f" for="opp2">对手 2</label><select id="opp2"></select></div>
+      <div><label class="f" for="opp3">对手 3</label><select id="opp3"></select></div>
+    </div>
+    <div class="small muted" id="verMeta" style="margin-top:10px"></div>
+  </div>
+  <div class="stat-grid" id="verStats"></div>
+  <div class="card" style="margin-bottom:16px"><h3>逐对手结果</h3>
+    <div class="scroll" style="max-height:none"><table id="verTable"></table></div></div>
+  <div class="card"><h3>结果改变的订单<span class="sub" id="verChangedCount"></span></h3>
+    <p class="small muted" style="margin-top:0">同一对手、同一子、同一回合、同一订单下，X 场与 Y 场的胜者或版本方利润不同，即列入下表（仅出价不同但结果相同的不计）。对手出价可能因容量轨迹分叉而不同，这正是策略改动的连锁效应。</p>
+    <div class="scroll"><table id="verChanged"></table></div></div>
+</section>
+
+<!-- ============ DEVELOPER ============ -->
+<section class="view" id="view-developer">
+  <div class="hero"><div>
+    <h2>开发者</h2>
+    <p>机器人就是一个纯函数：接收可见状态，返回整数出价（分）或 <span class="mono">null</span> 放弃。引擎负责校验、判胜、扣容量与计分，并生成可导出、可导入、可哈希核对的完整对局日志。</p>
+  </div></div>
+  <div class="grid two">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>机器人接口</h3>
+<pre class="code"><span class="cm">// state 只包含该机器人可见的信息：</span>
+<span class="cm">// 看不到对手容量，也看不到对手出价。</span>
+<span class="kw">function</span> myBot(state) {
+  <span class="kw">const</span> { order, cost, capacity,
+          ordersRemaining } = state;
+  <span class="kw">if</span> (capacity &lt; order.size) <span class="kw">return null</span>; <span class="cm">// 容量不够</span>
+  <span class="kw">if</span> (order.cap &lt;= cost) <span class="kw">return null</span>;    <span class="cm">// 无利润空间</span>
+  <span class="cm">// 容量越紧张，要求利润越高</span>
+  <span class="kw">const</span> pressure = capacity / (ordersRemaining * <span class="num">3</span>);
+  <span class="cm">// pressure 开局为 24/(30*3) ≈ 0.27</span>
+  <span class="kw">const</span> margin = pressure &gt; <span class="num">0.34</span> ? <span class="num">4</span>
+               : pressure &gt; <span class="num">0.26</span> ? <span class="num">5</span> : <span class="num">7</span>;
+  <span class="kw">const</span> bid = cost + margin;
+  <span class="kw">return</span> bid &lt;= order.cap ? bid : <span class="kw">null</span>;
+}</pre>
+        <div class="scroll" style="max-height:none;margin-top:14px"><table>
+          <tr><th class="l">字段</th><th class="l">含义</th></tr>
+          <tr><td>state.seed</td><td class="l">对局种子（字符串）</td></tr>
+          <tr><td>state.leg / state.seat</td><td class="l">回合 0/1；本回合座位 0/1（座位 0 平局优先）</td></tr>
+          <tr><td>state.orderIndex</td><td class="l">当前订单序号 0–29</td></tr>
+          <tr><td>state.ordersRemaining</td><td class="l">含本单在内的剩余订单数</td></tr>
+          <tr><td>state.order.size / .cap</td><td class="l">本单所需容量 1–5；价格上限 8–28 分</td></tr>
+          <tr><td>state.cost</td><td class="l">成本 = 3 × size（分）</td></tr>
+          <tr><td>state.capacity</td><td class="l">自己剩余容量（初始 24）</td></tr>
+          <tr><td>返回值</td><td class="l">整数出价，或 null 放弃</td></tr>
+        </table></div>
+      </div>
+      <div class="card">
+        <h3>校验与判胜规则</h3>
+        <div class="kv"><span>有效出价</span><b>cost &lt; bid ≤ cap 且 capacity ≥ size</b></div>
+        <div class="kv"><span>无效出价</span><b>视为放弃并记录原因</b></div>
+        <div class="kv"><span>胜者</span><b>最低有效出价；平局座位 0 优先</b></div>
+        <div class="kv"><span>胜者收益</span><b>bid − cost，容量扣 size</b></div>
+        <div class="kv"><span>整场</span><b>同序列换座两回合，总分高者胜</b></div>
+        <div class="kv"><span>确定性</span><b>同种子 + 同机器人 ⇒ 日志逐字节一致</b></div>
+        <p class="small muted">内置的种子随机机器人也遵守同一接口：它的随机数由 (种子, 回合, 订单, 座位) 哈希导出，不使用系统随机源，因此回放与导出日志永远可复现。</p>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>导出对局日志 JSON</h3>
+        <p class="small muted" style="margin-top:0">导出竞技场当前对局的完整日志（含订单、每单出价、胜负原因、容量与分数轨迹、短哈希）。</p>
+        <div class="row">
+          <button class="btn narrow" id="exportBtn">下载 JSON</button>
+          <button class="ghost narrow" id="exportCopy">复制到剪贴板</button>
+          <span class="small muted" id="exportMeta"></span>
+        </div>
+        <div style="height:10px"></div>
+        <textarea id="exportText" readonly spellcheck="false" placeholder="点击「下载 JSON」或「复制」后，这里会显示日志预览…"></textarea>
+      </div>
+      <div class="card">
+        <h3>导入对局日志 JSON</h3>
+        <p class="small muted" style="margin-top:0">粘贴或选择此前导出的日志文件。导入时会重算哈希核对完整性，通过后自动在回放页打开。</p>
+        <textarea id="importText" spellcheck="false" placeholder='粘贴日志 JSON，例如 {"version":1,"seed":"arena-001",…}'></textarea>
+        <div style="height:10px"></div>
+        <div class="row">
+          <button class="btn narrow" id="importBtn">导入并回放</button>
+          <label class="ghost narrow" style="text-align:center;cursor:pointer">选择文件<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+        </div>
+        <div id="importResult"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>BotArena · 静态单文件 · 离线运行 · 无网络请求</span>
+  <span class="mono" id="footHash"></span>
+</footer>
+<script>
+/*ENGINE_START*/
+'use strict';
+var BotArenaEngine = (function () {
+  var TOTAL_ORDERS = 30;
+  var START_CAPACITY = 24;
+  var COST_PER_CAPACITY = 3;
+  var MIN_SIZE = 1, MAX_SIZE = 5, MIN_CAP = 8, MAX_CAP = 28;
+
+  /* ---------- deterministic hashing / PRNG (no Math.random, no Date) ---------- */
+  function cyrb53(str, seed) {
+    var h1 = 0xdeadbeef ^ (seed | 0), h2 = 0x41c6ce57 ^ (seed | 0);
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  function hashHex(str) {
+    var h = cyrb53(str, 0).toString(16);
+    while (h.length < 14) h = '0' + h;
+    return h;
+  }
+  function rngFromString(str) {
+    var a = cyrb53(str, 0x9e3779b9) % 4294967296;
+    return function () { /* mulberry32 */
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function canonical(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+    var keys = Object.keys(value).sort();
+    return '{' + keys.map(function (k) { return JSON.stringify(k) + ':' + canonical(value[k]); }).join(',') + '}';
+  }
+  function logHash(log) {
+    var copy = {};
+    Object.keys(log).forEach(function (k) { if (k !== 'hash' && k !== 'shortHash') copy[k] = log[k]; });
+    return hashHex(canonical(copy));
+  }
+
+  /* ---------- orders ---------- */
+  function generateOrders(seed) {
+    var rng = rngFromString('orders:' + String(seed));
+    var orders = [];
+    for (var i = 0; i < TOTAL_ORDERS; i++) {
+      orders.push({
+        index: i,
+        size: MIN_SIZE + Math.floor(rng() * (MAX_SIZE - MIN_SIZE + 1)),
+        cap: MIN_CAP + Math.floor(rng() * (MAX_CAP - MIN_CAP + 1))
+      });
+    }
+    return orders;
+  }
+
+  /* ---------- bid validation ---------- */
+  function validateBid(bid, order, capacity) {
+    var cost = COST_PER_CAPACITY * order.size;
+    if (bid === null || bid === undefined) return { valid: false, passed: true, reason: 'pass' };
+    if (typeof bid !== 'number' || !isFinite(bid) || Math.floor(bid) !== bid)
+      return { valid: false, passed: false, reason: 'not-integer' };
+    if (capacity < order.size) return { valid: false, passed: false, reason: 'insufficient-capacity' };
+    if (bid <= cost) return { valid: false, passed: false, reason: 'not-above-cost' };
+    if (bid > order.cap) return { valid: false, passed: false, reason: 'above-cap' };
+    return { valid: true, passed: false, reason: 'ok' };
+  }
+
+  /* ---------- built-in bots: pure functions of visible state ---------- */
+  function base(state) { /* returns cost or -1 when the bot must pass */
+    if (state.capacity < state.order.size) return -1;
+    if (state.order.cap <= state.cost) return -1;
+    return state.cost;
+  }
+  var BOTS = [
+    {
+      id: 'volume', name: '低价走量', en: 'Volume', color: '#38bdf8', league: true,
+      tagline: '只报成本 +3，靠低价抢单走量',
+      strategy: '每单出价 cost+3，前期跳过 5 容量的大单保容量。常能赢下竞价，但利润薄、容量消耗快，后半程容易无单可接。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        if (s.order.size >= 5 && s.ordersRemaining > 6) return null;
+        return Math.min(s.order.cap, s.cost + 3);
+      }
+    },
+    {
+      id: 'margin', name: '保利润', en: 'Margin', color: '#f472b6', league: true,
+      tagline: '利润不足 4 分宁可放弃',
+      strategy: '目标利润 max(5, 60% 成本)；价格上限给不出至少 4 分利润就放弃。单均利润高，但常被低价者截单。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        if (s.order.cap - s.cost < 4) return null;
+        return Math.min(s.order.cap, s.cost + Math.max(5, Math.ceil(s.cost * 0.6)));
+      }
+    },
+    {
+      id: 'adaptive', name: '自适应', en: 'Adaptive v2', color: '#34d399', league: true,
+      tagline: '按剩余容量 / 剩余订单动态定价',
+      strategy: '以 capacity/(剩余订单×3) 衡量容量压力：宽裕时低价抢单，紧张时抬高利润门槛，末段果断花掉剩余容量。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        if (s.ordersRemaining <= 3) return Math.min(s.order.cap, s.cost + 2); /* endgame: spend capacity */
+        /* pressure = share of remaining orders this capacity could still fill;
+           it starts at 24/(30*3) = 0.27, rises as orders pass, falls as capacity is spent. */
+        var pressure = s.capacity / (s.ordersRemaining * 3);
+        var target;
+        if (pressure > 0.34) target = 4;
+        else if (pressure > 0.26) target = 5;
+        else if (pressure > 0.18) target = Math.max(6, Math.ceil(s.cost * 0.6));
+        else target = Math.max(7, Math.ceil(s.cost * 0.8));
+        if (pressure <= 0.18 && s.order.cap - s.cost < 4) return null;
+        return Math.min(s.order.cap, s.cost + target);
+      }
+    },
+    {
+      id: 'adaptive-v1', name: '自适应 v1', en: 'Adaptive v1', color: '#2dd4bf', league: false,
+      tagline: '旧版自适应（版本对比基线）',
+      strategy: '只看容量/剩余订单比粗调利润（宽裕 +2，紧张 max(3, 40% 成本)），没有压力分档，也没有末段清仓逻辑。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        var target = (s.capacity / s.ordersRemaining > 1.0) ? 2 : Math.max(3, Math.ceil(s.cost * 0.4));
+        return Math.min(s.order.cap, s.cost + target);
+      }
+    },
+    {
+      id: 'sniper', name: '狙击手', en: 'Sniper', color: '#a78bfa', league: true,
+      tagline: '只抢高价上限的肥单',
+      strategy: '仅当 cap/size ≥ 4.3（单容量价格上限高）时以 cost+4 出手，后段放宽到 3.8；其余全部放弃，死守容量等肥单。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        var threshold = s.ordersRemaining <= 8 ? 3.8 : 4.3;
+        if (s.order.cap / s.order.size >= threshold) return Math.min(s.order.cap, s.cost + 4);
+        if (s.ordersRemaining <= 2) return s.cost + 1;
+        return null;
+      }
+    },
+    {
+      id: 'balanced', name: '均衡', en: 'Balanced', color: '#facc15', league: true,
+      tagline: '固定 55% 利润率，末段降价',
+      strategy: '出价 cost + max(4, 55% 成本)，上限不够就放弃；最后 4 单降到 cost+1 清仓。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        var bid = s.cost + Math.max(4, Math.round(s.cost * 0.55));
+        if (bid <= s.order.cap) return bid;
+        if (s.ordersRemaining <= 4) return s.cost + 1;
+        return null;
+      }
+    },
+    {
+      id: 'random', name: '种子随机', en: 'Seeded Random', color: '#fb923c', league: true,
+      tagline: '由种子导出的伪随机出价',
+      strategy: '15% 放弃，否则在 (cost, cap] 内均匀随机出价。随机源由 (种子,回合,订单,座位) 哈希导出，完全可复现。',
+      decide: function (s) {
+        if (base(s) < 0) return null;
+        var rng = rngFromString('bot:random:' + s.seed + ':' + s.leg + ':' + s.orderIndex + ':' + s.seat);
+        if (rng() < 0.15) return null;
+        return s.cost + 1 + Math.floor(rng() * (s.order.cap - s.cost));
+      }
+    }
+  ];
+  function botById(id) {
+    for (var i = 0; i < BOTS.length; i++) if (BOTS[i].id === id) return BOTS[i];
+    return null;
+  }
+
+  /* ---------- match engine ---------- */
+  function runLeg(orders, seatBots, seed, legIndex) {
+    /* seatBots[0] sits in seat 0 (wins ties), seatBots[1] in seat 1.
+       Roles: leg 0 -> seat0=A, seat1=B; leg 1 -> seat0=B, seat1=A. */
+    var roleOfSeat = legIndex === 0 ? ['A', 'B'] : ['B', 'A'];
+    var capacity = [START_CAPACITY, START_CAPACITY];
+    var legScore = [0, 0];
+    var entries = [];
+    orders.forEach(function (order, i) {
+      var cost = COST_PER_CAPACITY * order.size;
+      var bids = [null, null], checks = [null, null];
+      for (var seat = 0; seat < 2; seat++) {
+        var state = {
+          seed: String(seed), leg: legIndex, seat: seat,
+          orderIndex: i, ordersRemaining: TOTAL_ORDERS - i,
+          order: { size: order.size, cap: order.cap },
+          cost: cost, capacity: capacity[seat],
+          startCapacity: START_CAPACITY, totalOrders: TOTAL_ORDERS
+        };
+        var raw = seatBots[seat].decide(state);
+        bids[seat] = (raw === undefined ? null : raw);
+        checks[seat] = validateBid(bids[seat], order, capacity[seat]);
+      }
+      var winnerSeat = -1, reason;
+      if (checks[0].valid && checks[1].valid) {
+        if (bids[0] < bids[1]) { winnerSeat = 0; reason = 'lower-bid'; }
+        else if (bids[1] < bids[0]) { winnerSeat = 1; reason = 'lower-bid'; }
+        else { winnerSeat = 0; reason = 'tie-seat-priority'; }
+      } else if (checks[0].valid) { winnerSeat = 0; reason = 'only-valid'; }
+      else if (checks[1].valid) { winnerSeat = 1; reason = 'only-valid'; }
+      else reason = 'no-valid-bid';
+      var profit = 0;
+      if (winnerSeat >= 0) {
+        profit = bids[winnerSeat] - cost;
+        capacity[winnerSeat] -= order.size;
+        legScore[winnerSeat] += profit;
+      }
+      var byRole = function (arr) {
+        var o = {}; o[roleOfSeat[0]] = arr[0]; o[roleOfSeat[1]] = arr[1]; return o;
+      };
+      entries.push({
+        leg: legIndex, index: i, size: order.size, cap: order.cap, cost: cost,
+        seatRoles: roleOfSeat.slice(),
+        bidsBySeat: bids.slice(),
+        bidsByRole: byRole(bids),
+        validBySeat: [checks[0].valid, checks[1].valid],
+        checkBySeat: [checks[0].reason, checks[1].reason],
+        winnerSeat: winnerSeat,
+        winnerRole: winnerSeat >= 0 ? roleOfSeat[winnerSeat] : null,
+        reason: reason, profit: profit,
+        capacityAfterByRole: byRole(capacity.slice()),
+        legScoreAfterByRole: byRole(legScore.slice())
+      });
+    });
+    var legTotals = {}; legTotals[roleOfSeat[0]] = legScore[0]; legTotals[roleOfSeat[1]] = legScore[1];
+    var legCaps = {}; legCaps[roleOfSeat[0]] = capacity[0]; legCaps[roleOfSeat[1]] = capacity[1];
+    return { leg: legIndex, seatRoles: roleOfSeat.slice(), entries: entries, scores: legTotals, capacities: legCaps };
+  }
+
+  function runMatchWithBots(botA, botB, seed) {
+    seed = String(seed);
+    var orders = generateOrders(seed);
+    var leg0 = runLeg(orders, [botA, botB], seed, 0);
+    var leg1 = runLeg(orders, [botB, botA], seed, 1); /* same orders, seats swapped */
+    var totals = { A: leg0.scores.A + leg1.scores.A, B: leg0.scores.B + leg1.scores.B };
+    var cumulative = { A: 0, B: 0 };
+    [leg0, leg1].forEach(function (leg) {
+      leg.entries.forEach(function (e) {
+        if (e.winnerRole) cumulative[e.winnerRole] += e.profit;
+        e.cumulativeAfter = { A: cumulative.A, B: cumulative.B };
+      });
+    });
+    var log = {
+      version: 1, game: 'BotArena', seed: seed,
+      bots: {
+        A: { id: botA.id, name: botA.name, en: botA.en },
+        B: { id: botB.id, name: botB.name, en: botB.en }
+      },
+      rules: { orders: TOTAL_ORDERS, startCapacity: START_CAPACITY, costPerCapacity: COST_PER_CAPACITY, legs: 2, tieBreak: 'seat-0' },
+      orders: orders,
+      legs: [leg0, leg1],
+      totals: totals,
+      result: totals.A > totals.B ? 'A' : (totals.B > totals.A ? 'B' : 'draw')
+    };
+    log.hash = logHash(log);
+    log.shortHash = log.hash.slice(0, 8);
+    return log;
+  }
+  function runMatch(botAId, botBId, seed) {
+    var a = botById(botAId), b = botById(botBId);
+    if (!a || !b) throw new Error('unknown bot id: ' + botAId + ' / ' + botBId);
+    return runMatchWithBots(a, b, seed);
+  }
+  function flatEntries(log) {
+    var out = [];
+    log.legs.forEach(function (leg) { leg.entries.forEach(function (e) { out.push(e); }); });
+    return out;
+  }
+
+  /* ---------- explanation ---------- */
+  var CHECK_TEXT = {
+    'pass': '放弃出价', 'not-integer': '出价不是整数，无效',
+    'insufficient-capacity': '剩余容量不足以接单，无效',
+    'not-above-cost': '出价未高于成本，无效', 'above-cap': '出价超过价格上限，无效', 'ok': '有效出价'
+  };
+  function explainEntry(entry, nameA, nameB) {
+    var names = { A: nameA, B: nameB };
+    var seatName = [names[entry.seatRoles[0]], names[entry.seatRoles[1]]];
+    var bidText = function (seat) {
+      var b = entry.bidsBySeat[seat];
+      return b === null ? '放弃' : b + '¢';
+    };
+    var head = '订单 #' + (entry.index + 1) + '：需容量 ' + entry.size + '，价格上限 ' + entry.cap +
+      '¢，成本 ' + entry.cost + '¢。' + seatName[0] + '（座位 0）出价 ' + bidText(0) + '，' +
+      seatName[1] + '（座位 1）出价 ' + bidText(1) + '。';
+    var tail;
+    if (entry.reason === 'lower-bid') {
+      var w = entry.winnerSeat, l = 1 - w;
+      tail = '双方出价均有效，' + seatName[w] + ' 的 ' + entry.bidsBySeat[w] + '¢ 低于对方的 ' +
+        entry.bidsBySeat[l] + '¢，以最低有效出价胜出，利润 ' + entry.profit + '¢（出价 − 成本），容量扣 ' + entry.size + '。';
+    } else if (entry.reason === 'tie-seat-priority') {
+      tail = '双方同为 ' + entry.bidsBySeat[0] + '¢，平局由固定座位优先规则判定：座位 0 的 ' + seatName[0] +
+        ' 胜出，利润 ' + entry.profit + '¢，容量扣 ' + entry.size + '。交换座位的回合中，优先权随座位转移。';
+    } else if (entry.reason === 'only-valid') {
+      var w2 = entry.winnerSeat, l2 = 1 - w2;
+      tail = seatName[l2] + ' ' + CHECK_TEXT[entry.checkBySeat[l2]] + '，只有 ' + seatName[w2] +
+        ' 的出价有效，直接胜出，利润 ' + entry.profit + '¢，容量扣 ' + entry.size + '。';
+    } else {
+      tail = '双方均无有效出价（' + seatName[0] + '：' + CHECK_TEXT[entry.checkBySeat[0]] + '；' +
+        seatName[1] + '：' + CHECK_TEXT[entry.checkBySeat[1]] + '），本单无人接单，容量与分数不变。';
+    }
+    return head + tail;
+  }
+
+  /* ---------- league ---------- */
+  function runLeague(botIds, seedBase, matchesPerPair) {
+    var rows = {};
+    botIds.forEach(function (id) {
+      rows[id] = { id: id, played: 0, wins: 0, draws: 0, losses: 0, points: 0, scoreFor: 0, scoreAgainst: 0 };
+    });
+    var matrix = {};
+    botIds.forEach(function (x) { matrix[x] = {}; botIds.forEach(function (y) { matrix[x][y] = { w: 0, d: 0, l: 0 }; }); });
+    var matches = 0;
+    for (var i = 0; i < botIds.length; i++) {
+      for (var j = i + 1; j < botIds.length; j++) {
+        for (var k = 0; k < matchesPerPair; k++) {
+          var seed = String(seedBase) + '-' + (k + 1);
+          var log = runMatch(botIds[i], botIds[j], seed);
+          matches++;
+          var a = rows[botIds[i]], b = rows[botIds[j]];
+          a.played++; b.played++;
+          a.scoreFor += log.totals.A; a.scoreAgainst += log.totals.B;
+          b.scoreFor += log.totals.B; b.scoreAgainst += log.totals.A;
+          if (log.result === 'A') { a.wins++; b.losses++; a.points += 3; matrix[botIds[i]][botIds[j]].w++; matrix[botIds[j]][botIds[i]].l++; }
+          else if (log.result === 'B') { b.wins++; a.losses++; b.points += 3; matrix[botIds[j]][botIds[i]].w++; matrix[botIds[i]][botIds[j]].l++; }
+          else { a.draws++; b.draws++; a.points += 1; b.points += 1; matrix[botIds[i]][botIds[j]].d++; matrix[botIds[j]][botIds[i]].d++; }
+        }
+      }
+    }
+    var table = botIds.map(function (id) {
+      var r = rows[id];
+      r.avgScore = r.played ? r.scoreFor / r.played : 0;
+      r.avgDiff = r.played ? (r.scoreFor - r.scoreAgainst) / r.played : 0;
+      return r;
+    }).sort(function (x, y) {
+      return (y.points - x.points) || (y.avgDiff - x.avgDiff) || (y.avgScore - x.avgScore) || (x.id < y.id ? -1 : 1);
+    });
+    return { table: table, matrix: matrix, matches: matches, seedBase: String(seedBase), matchesPerPair: matchesPerPair };
+  }
+
+  /* ---------- version comparison ---------- */
+  function compareVersions(xId, yId, opponentIds, seedBase, seedCount) {
+    var perOpponent = [], changed = [];
+    var agg = {
+      X: { wins: 0, draws: 0, losses: 0, score: 0, oppScore: 0 },
+      Y: { wins: 0, draws: 0, losses: 0, score: 0, oppScore: 0 }
+    };
+    opponentIds.forEach(function (oppId) {
+      var row = { opponent: oppId, X: { wins: 0, draws: 0, losses: 0, score: 0 }, Y: { wins: 0, draws: 0, losses: 0, score: 0 } };
+      for (var k = 0; k < seedCount; k++) {
+        var seed = String(seedBase) + '-' + (k + 1);
+        var logX = runMatch(xId, oppId, seed);   /* version bot is always role A */
+        var logY = runMatch(yId, oppId, seed);
+        [['X', logX], ['Y', logY]].forEach(function (pair) {
+          var key = pair[0], log = pair[1];
+          if (log.result === 'A') { row[key].wins++; agg[key].wins++; }
+          else if (log.result === 'B') { row[key].losses++; agg[key].losses++; }
+          else { row[key].draws++; agg[key].draws++; }
+          row[key].score += log.totals.A;
+          agg[key].score += log.totals.A; agg[key].oppScore += log.totals.B;
+        });
+        var ex = flatEntries(logX), ey = flatEntries(logY);
+        for (var t = 0; t < ex.length; t++) {
+          var xGain = ex[t].winnerRole === 'A' ? ex[t].profit : 0;
+          var yGain = ey[t].winnerRole === 'A' ? ey[t].profit : 0;
+          if (ex[t].winnerRole !== ey[t].winnerRole || xGain !== yGain) {
+            changed.push({
+              opponent: oppId, seed: seed, leg: ex[t].leg, index: ex[t].index,
+              size: ex[t].size, cap: ex[t].cap, cost: ex[t].cost,
+              xBid: ex[t].bidsByRole.A, yBid: ey[t].bidsByRole.A,
+              xWinner: ex[t].winnerRole, yWinner: ey[t].winnerRole,
+              xProfit: xGain,
+              yProfit: yGain
+            });
+          }
+        }
+      }
+      perOpponent.push(row);
+    });
+    var games = opponentIds.length * seedCount;
+    agg.X.avgScore = games ? agg.X.score / games : 0;
+    agg.Y.avgScore = games ? agg.Y.score / games : 0;
+    return { xId: xId, yId: yId, opponentIds: opponentIds.slice(), seedBase: String(seedBase), seedCount: seedCount, games: games, agg: agg, perOpponent: perOpponent, changed: changed };
+  }
+
+  /* ---------- log import validation ---------- */
+  function validateLog(log) {
+    var errors = [];
+    if (!log || typeof log !== 'object') return { ok: false, errors: ['不是 JSON 对象'] };
+    if (log.game !== 'BotArena') errors.push('game 字段不是 BotArena');
+    if (typeof log.seed !== 'string') errors.push('缺少 seed');
+    if (!log.bots || !log.bots.A || !log.bots.B) errors.push('缺少 bots.A / bots.B');
+    if (!Array.isArray(log.orders) || log.orders.length !== TOTAL_ORDERS) errors.push('orders 必须为 30 单');
+    if (!Array.isArray(log.legs) || log.legs.length !== 2) errors.push('legs 必须为 2 个回合');
+    else log.legs.forEach(function (leg, i) {
+      if (!Array.isArray(leg.entries) || leg.entries.length !== TOTAL_ORDERS) errors.push('回合 ' + (i + 1) + ' 必须为 30 单');
+    });
+    if (!log.totals || typeof log.totals.A !== 'number' || typeof log.totals.B !== 'number') errors.push('缺少 totals');
+    var hashOk = false;
+    if (errors.length === 0 && typeof log.hash === 'string') hashOk = (logHash(log) === log.hash);
+    return { ok: errors.length === 0, errors: errors, hashOk: hashOk, recomputedHash: errors.length === 0 ? logHash(log) : null };
+  }
+
+  return {
+    TOTAL_ORDERS: TOTAL_ORDERS, START_CAPACITY: START_CAPACITY, COST_PER_CAPACITY: COST_PER_CAPACITY,
+    BOTS: BOTS, botById: botById, generateOrders: generateOrders, validateBid: validateBid,
+    runMatch: runMatch, runMatchWithBots: runMatchWithBots, flatEntries: flatEntries,
+    explainEntry: explainEntry, runLeague: runLeague, compareVersions: compareVersions,
+    validateLog: validateLog, logHash: logHash, hashHex: hashHex, canonical: canonical
+  };
+})();
+/*ENGINE_END*/
+</script>
+<script>
+'use strict';
+var E = BotArenaEngine;
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(n, d) { return Number(n).toFixed(d == null ? 1 : d); }
+function botName(id) { var b = E.botById(id); return b ? b.name : id; }
+function avatarSVG(color) {
+  return '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<rect x="4" y="8" width="16" height="11" rx="3" stroke="' + color + '" stroke-width="1.7"/>' +
+    '<circle cx="9" cy="13.5" r="1.6" fill="' + color + '"/><circle cx="15" cy="13.5" r="1.6" fill="' + color + '"/>' +
+    '<path d="M12 8V4.5M12 4.5h3" stroke="#93a3c4" stroke-width="1.7" stroke-linecap="round"/></svg>';
+}
+function fillBotSelect(sel, bots, value) {
+  sel.innerHTML = bots.map(function (b) {
+    return '<option value="' + b.id + '">' + esc(b.name) + ' · ' + esc(b.en) + '</option>';
+  }).join('');
+  if (value) sel.value = value;
+}
+var leagueBots = E.BOTS.filter(function (b) { return b.league; });
+
+/* ---------- shared match player (arena + replay) ---------- */
+function makePlayer(cfg) {
+  var log = null, entries = [], step = 0, timer = null;
+  function names() { return { A: log.bots.A.name, B: log.bots.B.name }; }
+  function botMeta(role) {
+    var reg = E.botById(log.bots[role].id);
+    return { color: reg ? reg.color : (role === 'A' ? '#22d3ee' : '#fbbf24'), tagline: reg ? reg.tagline : '导入的对局机器人', en: log.bots[role].en || '' };
+  }
+  function stateAt() {
+    if (step === 0) return { cap: { A: 24, B: 24 }, score: { A: 0, B: 0 }, wins: { A: 0, B: 0 }, cur: null };
+    var cur = entries[step - 1], wins = { A: 0, B: 0 };
+    for (var i = 0; i < step; i++) if (entries[i].winnerRole) wins[entries[i].winnerRole]++;
+    return { cap: cur.capacityAfterByRole, score: cur.cumulativeAfter, wins: wins, cur: cur };
+  }
+  function renderMeta() {
+    var done = step >= entries.length;
+    var resultTxt = !done ? '进行中 ' + step + ' / ' + entries.length + ' 单'
+      : log.result === 'draw' ? '平局 ' + log.totals.A + ' : ' + log.totals.B
+      : names()[log.result] + ' 获胜 ' + log.totals.A + ' : ' + log.totals.B;
+    $(cfg.meta).innerHTML =
+      '<span><span class="k">种子 SEED</span><br><span class="v">' + esc(log.seed) + '</span></span>' +
+      '<span><span class="k">对局</span><br><span class="v">' + esc(names().A) + ' vs ' + esc(names().B) + '</span></span>' +
+      '<span><span class="k">日志短哈希 SHORT HASH</span><br><span class="v" style="color:var(--a)">' + esc(log.shortHash || (log.hash || '').slice(0, 8)) + '</span></span>' +
+      '<span><span class="k">完整哈希</span><br><span class="v small muted">' + esc(log.hash || '—') + '</span></span>' +
+      '<span style="margin-left:auto;text-align:right"><span class="k">状态</span><br><span class="v">' + esc(resultTxt) + '</span></span>';
+  }
+  function renderVs(st) {
+    $(cfg.vs).innerHTML = ['A', 'B'].map(function (role, idx) {
+      var m = botMeta(role), cur = st.cur;
+      var bid = cur ? cur.bidsByRole[role] : null;
+      var bidCls = '', bidTxt = '等待开标';
+      if (cur) {
+        bidTxt = bid === null ? '放弃' : bid + '¢';
+        bidCls = cur.winnerRole === role ? ' win' : ' lose';
+      }
+      var isFinalWinner = step >= entries.length && log.result === role;
+      var card = '<div class="botcard side' + role + (isFinalWinner ? ' winner' : '') + '">' +
+        '<div class="bot-head"><div class="avatar" style="background:' + m.color + '22">' + avatarSVG(m.color) + '</div>' +
+        '<div><div class="nm">' + esc(names()[role]) + (isFinalWinner ? ' 🏆' : '') + '</div><div class="tg">' + esc(m.en) + ' · ' + esc(m.tagline) + '</div></div>' +
+        '<span class="role-tag">机器人 ' + role + '</span></div>' +
+        '<div class="bigscore"><span class="n">' + st.score[role] + '</span><span class="u">总分（分）· 已赢 ' + st.wins[role] + ' 单</span></div>' +
+        '<div class="kv"><span>本回合剩余容量</span><b>' + st.cap[role] + ' / 24</b></div>' +
+        '<div class="meter"><i style="width:' + (st.cap[role] / 24 * 100) + '%"></i></div>' +
+        '<div class="bidbox' + bidCls + '"><span class="lab">' + (cur ? '回合 ' + (cur.leg + 1) + ' · 第 ' + (cur.index + 1) + ' 单出价' : '出价') + '</span><span class="val">' + bidTxt + '</span></div>' +
+        '</div>';
+      return idx === 0 ? card + '<div class="vs-mid"><div><div class="vs-txt">VS</div><div class="small">换座两回合<br>总分定胜负</div></div></div>' : card;
+    }).join('');
+  }
+  function renderOrder(st) {
+    var el = $(cfg.order);
+    if (step >= entries.length) {
+      var txt = log.result === 'draw' ? '🤝 平局' : '🏆 ' + names()[log.result] + ' 获胜';
+      el.innerHTML = '<span class="pos">全场结束 · 60 单</span>' +
+        '<div class="fact"><div class="v">' + log.totals.A + ' : ' + log.totals.B + '</div><div class="k">最终总分 A : B</div></div>' +
+        '<div class="fact"><div class="v">' + log.legs[0].scores.A + ' : ' + log.legs[0].scores.B + '</div><div class="k">回合 1</div></div>' +
+        '<div class="fact"><div class="v">' + log.legs[1].scores.A + ' : ' + log.legs[1].scores.B + '</div><div class="k">回合 2（换座）</div></div>' +
+        '<div class="verdict">' + esc(txt) + '</div>';
+      return;
+    }
+    var e = step === 0 ? entries[0] : st.cur;
+    var verdict;
+    if (step === 0) verdict = '下一单：回合 1 · 第 1 单';
+    else if (!e.winnerRole) verdict = '无人接单';
+    else verdict = names()[e.winnerRole] + ' 以 ' + e.bidsByRole[e.winnerRole] + '¢ 中标，利润 +' + e.profit + '¢';
+    el.innerHTML = '<span class="pos">回合 ' + (e.leg + 1) + ' / 2<br>第 ' + (e.index + 1) + ' / 30 单</span>' +
+      '<div class="fact"><div class="v">' + e.size + '</div><div class="k">所需容量</div></div>' +
+      '<div class="fact"><div class="v">' + e.cap + '¢</div><div class="k">价格上限</div></div>' +
+      '<div class="fact"><div class="v">' + e.cost + '¢</div><div class="k">成本 3¢×' + e.size + '</div></div>' +
+      '<div class="fact"><div class="v">' + (e.cap - e.cost) + '¢</div><div class="k">最高可赚</div></div>' +
+      '<div class="verdict">' + esc(verdict) + '</div>';
+  }
+  function bidCell(e, role, revealed) {
+    if (!revealed) return '<span class="muted">未开标</span>';
+    var b = e.bidsByRole[role];
+    if (b === null) return '<span class="muted">放弃</span>';
+    return e.winnerRole === role ? '<b style="color:var(--good)">' + b + '¢</b>' : b + '¢';
+  }
+  function renderLog() {
+    var head = '<tr><th>回合</th><th>#</th><th>容量</th><th>上限</th><th>成本</th><th>A 出价</th><th>B 出价</th><th class="l">胜者</th><th>利润</th><th>A 余量</th><th>B 余量</th><th>总分 A:B</th></tr>';
+    var rows = entries.map(function (e, i) {
+      var revealed = cfg.maskFuture ? i < step : true;
+      var winner = !revealed ? '<span class="muted">—</span>'
+        : e.winnerRole ? '<span class="pill ' + e.winnerRole + '">' + esc(names()[e.winnerRole]) + '</span>'
+        : '<span class="pill N">无人接单</span>';
+      return '<tr class="clickable' + (i === step - 1 ? ' cur' : '') + '" data-step="' + (i + 1) + '">' +
+        '<td>' + (e.leg + 1) + '</td><td>' + (e.index + 1) + '</td><td>' + e.size + '</td><td>' + e.cap + '¢</td><td>' + e.cost + '¢</td>' +
+        '<td>' + bidCell(e, 'A', revealed) + '</td><td>' + bidCell(e, 'B', revealed) + '</td>' +
+        '<td class="l">' + winner + '</td><td>' + (revealed && e.winnerRole ? '+' + e.profit : '—') + '</td>' +
+        '<td>' + (revealed ? e.capacityAfterByRole.A : '—') + '</td><td>' + (revealed ? e.capacityAfterByRole.B : '—') + '</td>' +
+        '<td>' + (revealed ? e.cumulativeAfter.A + ' : ' + e.cumulativeAfter.B : '—') + '</td></tr>';
+    }).join('');
+    $(cfg.log).innerHTML = head + rows;
+    Array.prototype.forEach.call($(cfg.log).querySelectorAll('tr[data-step]'), function (tr) {
+      tr.addEventListener('click', function () { pause(); setStep(Number(tr.getAttribute('data-step'))); });
+    });
+  }
+  function renderTrack() {
+    if (!cfg.track) return;
+    $(cfg.track).innerHTML = [0, 1].map(function (leg) {
+      var cells = entries.filter(function (e) { return e.leg === leg; }).map(function (e) {
+        var i = leg * 30 + e.index, revealed = i < step;
+        var cls = 'cell' + (revealed ? (e.winnerRole ? ' done' + e.winnerRole : ' doneN') : '') + (i === step - 1 || (step === 0 && i === 0) ? ' cur' : '');
+        return '<button class="' + cls + '" data-step="' + (i + 1) + '" title="回合 ' + (leg + 1) + ' 第 ' + (e.index + 1) + ' 单：容量 ' + e.size + '，上限 ' + e.cap + '¢"><span class="sz">' + e.size + '</span><span>' + e.cap + '¢</span></button>';
+      }).join('');
+      return '<div class="small muted" style="margin:8px 0 5px">回合 ' + (leg + 1) + (leg === 0 ? '（A 座位 0）' : '（B 座位 0，换座）') + '</div><div class="track" style="margin-top:0">' + cells + '</div>';
+    }).join('');
+    Array.prototype.forEach.call($(cfg.track).querySelectorAll('[data-step]'), function (c) {
+      c.addEventListener('click', function () { pause(); setStep(Number(c.getAttribute('data-step'))); });
+    });
+  }
+  function render() {
+    if (!log) return;
+    var st = stateAt();
+    renderMeta(); renderVs(st); renderOrder(st); renderLog(); renderTrack();
+    $(cfg.stepLabel).textContent = '第 ' + step + ' / ' + entries.length + ' 单';
+    $(cfg.progress).style.width = (entries.length ? step / entries.length * 100 : 0) + '%';
+    $(cfg.prev).disabled = step <= 0;
+    $(cfg.next).disabled = step >= entries.length;
+    if (cfg.explain) {
+      $(cfg.explain).innerHTML = st.cur
+        ? esc(E.explainEntry(st.cur, names().A, names().B))
+        : '尚未开始。点击「播放」或「下一单」，逐单查看双方密封出价的开标结果与判定原因。本场种子 <b class="mono">' + esc(log.seed) + '</b>，日志短哈希 <b class="mono">' + esc(log.shortHash || '') + '</b>。';
+    }
+    if (cfg.onRender) cfg.onRender(log, step);
+  }
+  function setStep(n) { step = Math.max(0, Math.min(entries.length, n)); render(); }
+  function pause() { if (timer) { clearInterval(timer); timer = null; $(cfg.play).textContent = '▶ 播放'; } }
+  function play() {
+    if (timer) { pause(); return; }
+    if (step >= entries.length) setStep(0);
+    $(cfg.play).textContent = '⏸ 暂停';
+    timer = setInterval(function () {
+      if (step >= entries.length) { pause(); return; }
+      setStep(step + 1);
+      if (step >= entries.length) pause();
+    }, cfg.speed ? Number($(cfg.speed).value) : 800);
+  }
+  $(cfg.play).addEventListener('click', play);
+  $(cfg.prev).addEventListener('click', function () { pause(); setStep(step - 1); });
+  $(cfg.next).addEventListener('click', function () { pause(); setStep(step + 1); });
+  $(cfg.reset).addEventListener('click', function () { pause(); setStep(0); });
+  $(cfg.end).addEventListener('click', function () { pause(); setStep(entries.length); });
+  if (cfg.speed) $(cfg.speed).addEventListener('change', function () { if (timer) { pause(); play(); } });
+  return {
+    setLog: function (newLog, atStep) { pause(); log = newLog; entries = E.flatEntries(log); setStep(atStep || 0); },
+    getLog: function () { return log; },
+    setStep: setStep, pause: pause
+  };
+}
+
+/* ---------- tabs ---------- */
+var arenaPlayer, replayPlayer;
+function switchView(name) {
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+    b.classList.toggle('on', b.getAttribute('data-view') === name);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.view'), function (v) {
+    v.classList.toggle('on', v.id === 'view-' + name);
+  });
+  if (arenaPlayer) arenaPlayer.pause();
+  if (replayPlayer) replayPlayer.pause();
+}
+Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+  b.addEventListener('click', function () { switchView(b.getAttribute('data-view')); });
+});
+
+/* ---------- arena ---------- */
+fillBotSelect($('arenaA'), leagueBots, 'adaptive');
+fillBotSelect($('arenaB'), leagueBots, 'margin');
+fillBotSelect($('replayA'), leagueBots, 'adaptive');
+fillBotSelect($('replayB'), leagueBots, 'margin');
+function describeBot(selId, descId) {
+  var b = E.botById($(selId).value);
+  $(descId).textContent = b ? b.strategy : '';
+}
+function syncArenaDesc() { describeBot('arenaA', 'arenaADesc'); describeBot('arenaB', 'arenaBDesc'); }
+$('arenaA').addEventListener('change', syncArenaDesc);
+$('arenaB').addEventListener('change', syncArenaDesc);
+syncArenaDesc();
+$('botRoster').innerHTML = leagueBots.map(function (b) {
+  return '<div class="kv" style="align-items:flex-start;gap:10px"><span><span style="color:' + b.color + '">●</span> <b style="font-family:inherit;color:var(--text)">' + esc(b.name) + '</b> <span class="muted">' + esc(b.en) + '</span><br><span class="small">' + esc(b.tagline) + '</span></span></div>';
+}).join('');
+
+arenaPlayer = makePlayer({
+  meta: 'arenaMeta', vs: 'arenaVs', order: 'arenaOrder', log: 'arenaLog', track: 'arenaTrack',
+  stepLabel: 'stepLabel', progress: 'arenaProgress', maskFuture: true,
+  play: 'btnPlay', prev: 'btnPrev', next: 'btnNext', reset: 'btnReset', end: 'btnEnd', speed: 'speed',
+  onRender: function (log) { $('footHash').textContent = 'seed=' + log.seed + ' · hash=' + log.shortHash; }
+});
+function startArena(atStep) {
+  var seed = $('arenaSeed').value.trim() || 'arena-001';
+  arenaPlayer.setLog(E.runMatch($('arenaA').value, $('arenaB').value, seed), atStep || 0);
+}
+$('arenaStart').addEventListener('click', function () { startArena(0); });
+var seedCounter = 1;
+$('arenaSeedNext').addEventListener('click', function () {
+  var v = $('arenaSeed').value.trim();
+  var m = v.match(/^(.*?)(\d+)$/);
+  if (m) $('arenaSeed').value = m[1] + String(Number(m[2]) + 1).padStart(m[2].length, '0');
+  else $('arenaSeed').value = v + '-' + (++seedCounter);
+  startArena(0);
+});
+
+/* ---------- replay ---------- */
+replayPlayer = makePlayer({
+  meta: 'replayMeta', vs: 'replayVs', order: 'replayOrder', log: 'replayLog', explain: 'replayExplain',
+  stepLabel: 'rStepLabel', progress: 'replayProgress', maskFuture: false,
+  play: 'rBtnPlay', prev: 'rBtnPrev', next: 'rBtnNext', reset: 'rBtnReset', end: 'rBtnEnd'
+});
+function openReplay(atStep) {
+  var seed = $('replaySeed').value.trim() || 'arena-001';
+  replayPlayer.setLog(E.runMatch($('replayA').value, $('replayB').value, seed), atStep || 0);
+}
+$('replayOpen').addEventListener('click', function () { openReplay(0); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (btn) {
+  btn.addEventListener('click', function () {
+    var p = btn.getAttribute('data-preset').split('|');
+    $('replaySeed').value = p[0]; $('replayA').value = p[1]; $('replayB').value = p[2];
+    openReplay(0);
+  });
+});
+
+/* ---------- leaderboard ---------- */
+function runLeaderboard() {
+  var base = $('lbSeedBase').value.trim() || 'league';
+  var perPair = Number($('lbPerPair').value);
+  var ids = leagueBots.map(function (b) { return b.id; });
+  var res = E.runLeague(ids, base, perPair);
+  $('lbMeta').innerHTML = '种子 <span class="mono">' + esc(base) + '-1 … ' + esc(base) + '-' + perPair + '</span> · 每对 ' + perPair +
+    ' 场（每场换座两回合）· 共 ' + res.matches + ' 场 / ' + (res.matches * 60) + ' 单竞价 · 同种子基数重跑结果不变。';
+  var champ = res.table[0];
+  $('lbStats').innerHTML =
+    '<div class="stat"><div class="v">' + esc(botName(champ.id)) + '</div><div class="k">当前榜首 · ' + champ.points + ' 联赛分</div></div>' +
+    '<div class="stat"><div class="v">' + res.matches + '</div><div class="k">总场次（每场 2 回合）</div></div>' +
+    '<div class="stat"><div class="v">' + ids.length + '</div><div class="k">参赛机器人</div></div>' +
+    '<div class="stat"><div class="v">3 / 1 / 0</div><div class="k">胜 / 平 / 负 联赛分</div></div>';
+  $('lbTable').innerHTML = '<tr><th>#</th><th class="l">机器人</th><th>场</th><th>胜</th><th>平</th><th>负</th><th>联赛分</th><th>平均分</th><th>平均分差</th></tr>' +
+    res.table.map(function (r, i) {
+      var b = E.botById(r.id);
+      return '<tr' + (i === 0 ? ' class="cur"' : '') + '><td>' + (i + 1) + '</td>' +
+        '<td class="l"><span style="color:' + b.color + '">●</span> <b>' + esc(b.name) + '</b> <span class="muted small">' + esc(b.en) + '</span></td>' +
+        '<td>' + r.played + '</td><td>' + r.wins + '</td><td>' + r.draws + '</td><td>' + r.losses + '</td>' +
+        '<td><b>' + r.points + '</b></td><td>' + fmt(r.avgScore) + '</td>' +
+        '<td class="' + (r.avgDiff >= 0 ? 'delta-up' : 'delta-down') + '">' + (r.avgDiff >= 0 ? '+' : '') + fmt(r.avgDiff) + '</td></tr>';
+    }).join('');
+  $('lbMatrix').innerHTML = '<tr><th class="l">行 \\ 列</th>' + ids.map(function (id) { return '<th>' + esc(botName(id)) + '</th>'; }).join('') + '</tr>' +
+    ids.map(function (x) {
+      return '<tr><td class="l"><b>' + esc(botName(x)) + '</b></td>' + ids.map(function (y) {
+        if (x === y) return '<td class="muted">—</td>';
+        var c = res.matrix[x][y];
+        return '<td>' + c.w + '-' + c.d + '-' + c.l + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+}
+$('lbRun').addEventListener('click', runLeaderboard);
+
+/* ---------- version comparison ---------- */
+fillBotSelect($('verX'), E.BOTS, 'adaptive-v1');
+fillBotSelect($('verY'), E.BOTS, 'adaptive');
+fillBotSelect($('opp1'), leagueBots, 'volume');
+fillBotSelect($('opp2'), leagueBots, 'margin');
+fillBotSelect($('opp3'), leagueBots, 'sniper');
+function winnerLabel(role, versionName) {
+  if (!role) return '<span class="pill N">无人</span>';
+  return role === 'A' ? '<span class="pill good">' + esc(versionName) + '</span>' : '<span class="pill bad">对手</span>';
+}
+function runVersions() {
+  var xId = $('verX').value, yId = $('verY').value;
+  var opps = [$('opp1').value, $('opp2').value, $('opp3').value];
+  var base = $('verSeedBase').value.trim() || 'versus';
+  var seedCount = Number($('verSeeds').value);
+  var res = E.compareVersions(xId, yId, opps, base, seedCount);
+  var xName = botName(xId), yName = botName(yId);
+  var delta = res.agg.Y.avgScore - res.agg.X.avgScore;
+  $('verMeta').innerHTML = 'X = <b>' + esc(xName) + '</b>，Y = <b>' + esc(yName) + '</b>；共同对手 ' +
+    opps.map(function (o) { return esc(botName(o)); }).join('、') + '；种子 <span class="mono">' + esc(base) + '-1 … ' + esc(base) + '-' + seedCount +
+    '</span>；每方 ' + res.games + ' 场（每场换座两回合）。';
+  $('verStats').innerHTML =
+    '<div class="stat"><div class="v">' + fmt(res.agg.X.avgScore) + '</div><div class="k">X 平均分 · ' + esc(xName) + '（' + res.agg.X.wins + '胜 ' + res.agg.X.draws + '平 ' + res.agg.X.losses + '负）</div></div>' +
+    '<div class="stat"><div class="v">' + fmt(res.agg.Y.avgScore) + '</div><div class="k">Y 平均分 · ' + esc(yName) + '（' + res.agg.Y.wins + '胜 ' + res.agg.Y.draws + '平 ' + res.agg.Y.losses + '负）</div></div>' +
+    '<div class="stat"><div class="v ' + (delta >= 0 ? 'delta-up' : 'delta-down') + '">' + (delta >= 0 ? '+' : '') + fmt(delta) + '</div><div class="k">Y − X 平均分差（每场）</div></div>' +
+    '<div class="stat"><div class="v">' + res.changed.length + '</div><div class="k">结果改变的订单（共 ' + (res.games * 60) + ' 单）</div></div>';
+  $('verTable').innerHTML = '<tr><th class="l">对手</th><th>X 胜-平-负</th><th>X 总分</th><th>Y 胜-平-负</th><th>Y 总分</th><th>Y−X 总分</th></tr>' +
+    res.perOpponent.map(function (r) {
+      var d = r.Y.score - r.X.score;
+      return '<tr><td class="l"><b>' + esc(botName(r.opponent)) + '</b></td>' +
+        '<td>' + r.X.wins + '-' + r.X.draws + '-' + r.X.losses + '</td><td>' + r.X.score + '</td>' +
+        '<td>' + r.Y.wins + '-' + r.Y.draws + '-' + r.Y.losses + '</td><td>' + r.Y.score + '</td>' +
+        '<td class="' + (d >= 0 ? 'delta-up' : 'delta-down') + '">' + (d >= 0 ? '+' : '') + d + '</td></tr>';
+    }).join('');
+  $('verChangedCount').textContent = '共 ' + res.changed.length + ' 单' + (res.changed.length > 120 ? '，下表显示前 120 单' : '');
+  $('verChanged').innerHTML = '<tr><th class="l">对手</th><th>种子</th><th>回合</th><th>#</th><th>容量/上限/成本</th><th>X 出价</th><th>Y 出价</th><th class="l">X 场胜者</th><th class="l">Y 场胜者</th><th>版本方利润 X→Y</th></tr>' +
+    res.changed.slice(0, 120).map(function (c) {
+      return '<tr><td class="l">' + esc(botName(c.opponent)) + '</td><td>' + esc(c.seed) + '</td><td>' + (c.leg + 1) + '</td><td>' + (c.index + 1) + '</td>' +
+        '<td>' + c.size + ' / ' + c.cap + '¢ / ' + c.cost + '¢</td>' +
+        '<td>' + (c.xBid === null ? '放弃' : c.xBid + '¢') + '</td><td>' + (c.yBid === null ? '放弃' : c.yBid + '¢') + '</td>' +
+        '<td class="l">' + winnerLabel(c.xWinner, xName) + '</td><td class="l">' + winnerLabel(c.yWinner, yName) + '</td>' +
+        '<td>' + c.xProfit + ' → ' + c.yProfit + '</td></tr>';
+    }).join('') || '<tr><td colspan="10" class="l muted">没有订单结果改变——两个版本在这些种子与对手下行为完全一致。</td></tr>';
+}
+$('verRun').addEventListener('click', runVersions);
+
+/* ---------- developer: export / import ---------- */
+function currentExportLog() { return arenaPlayer.getLog(); }
+$('exportBtn').addEventListener('click', function () {
+  var log = currentExportLog(); if (!log) return;
+  var text = JSON.stringify(log, null, 2);
+  $('exportText').value = text;
+  $('exportMeta').textContent = 'seed=' + log.seed + ' · 短哈希 ' + log.shortHash + ' · ' + text.length + ' 字节';
+  var blob = new Blob([text], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'botarena-' + log.seed + '-' + log.shortHash + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+});
+$('exportCopy').addEventListener('click', function () {
+  var log = currentExportLog(); if (!log) return;
+  var text = JSON.stringify(log, null, 2);
+  $('exportText').value = text;
+  $('exportMeta').textContent = 'seed=' + log.seed + ' · 短哈希 ' + log.shortHash;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { $('exportMeta').textContent += ' · 已复制'; },
+      function () { $('exportText').select(); });
+  } else { $('exportText').select(); }
+});
+function doImport(text) {
+  var box = $('importResult');
+  var log;
+  try { log = JSON.parse(text); }
+  catch (err) { box.innerHTML = '<div class="notice">JSON 解析失败：' + esc(err.message) + '</div>'; return; }
+  var v = E.validateLog(log);
+  if (!v.ok) { box.innerHTML = '<div class="notice">日志结构不合法：' + esc(v.errors.join('；')) + '</div>'; return; }
+  if (!log.shortHash) log.shortHash = (log.hash || v.recomputedHash).slice(0, 8);
+  replayPlayer.setLog(log, 0);
+  box.innerHTML = '<div class="' + (v.hashOk ? 'okbox' : 'notice') + '">' +
+    (v.hashOk ? '✓ 哈希核对通过（短哈希 ' + esc(log.shortHash) + '），日志完整未被改动。'
+              : '⚠ 哈希与内容不一致（记录 ' + esc(String(log.hash || '无')) + '，重算 ' + esc(v.recomputedHash) + '），日志可能被修改；仍可回放，请谨慎采信。') +
+    ' 已在回放页打开：种子 ' + esc(log.seed) + '，' + esc(log.bots.A.name) + ' vs ' + esc(log.bots.B.name) + '。</div>';
+  switchView('replay');
+}
+$('importBtn').addEventListener('click', function () { doImport($('importText').value); });
+$('importFile').addEventListener('change', function () {
+  var f = $('importFile').files[0]; if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () { $('importText').value = String(reader.result); doImport(String(reader.result)); };
+  reader.readAsText(f);
+});
+
+/* ---------- init (URL params allow deep links & screenshots) ---------- */
+(function init() {
+  var q = new URLSearchParams(location.search);
+  var seed = q.get('seed'), a = q.get('a'), b = q.get('b'), step = Number(q.get('step') || 0);
+  if (seed) { $('arenaSeed').value = seed; $('replaySeed').value = seed; }
+  if (a && E.botById(a)) { $('arenaA').value = a; $('replayA').value = a; }
+  if (b && E.botById(b)) { $('arenaB').value = b; $('replayB').value = b; }
+  syncArenaDesc();
+  startArena(step);
+  openReplay(step);
+  runLeaderboard();
+  runVersions();
+  var view = q.get('view');
+  if (view && $('view-' + view)) switchView(view);
+})();
+</script>
+</body>
+</html>
