@@ -13,10 +13,9 @@ const outDir = join(root, 'screenshots');
 mkdirSync(outDir, { recursive: true });
 
 const candidates = [
-  process.env.PLAYWRIGHT_MODULE,
   '/opt/muse/assets/spaces/ts-runtime/dist/node_modules/playwright/index.mjs',
   'playwright',
-].filter(Boolean);
+];
 let chromium = null, lastErr = null;
 for (const c of candidates) {
   try { ({ chromium } = await import(c)); if (chromium) break; }
@@ -24,7 +23,7 @@ for (const c of candidates) {
 }
 if (!chromium) { console.error('Playwright not available:', lastErr && lastErr.message); process.exit(2); }
 
-const chromePath = process.env.CHROME_PATH || '/opt/meta-chromium/chrome';
+const chromePath = '/opt/meta-chromium/chrome';
 const launchOpts = { args: ['--no-sandbox', '--disable-gpu', '--hide-scrollbars'] };
 // Some provisioned Chromium builds require a WebGL domain-policy file at
 // startup; pass it through when present on this machine.
